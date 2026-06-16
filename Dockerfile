@@ -1,4 +1,4 @@
-# Imagen del webhook de WhatsApp (Bot Vera) para Cloud Run.
+# Imagen del webhook de WhatsApp (Bot Vera — adaptadores Meta y Twilio) para Cloud Run.
 FROM python:3.12-slim
 
 WORKDIR /app

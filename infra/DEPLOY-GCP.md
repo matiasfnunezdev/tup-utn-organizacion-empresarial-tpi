@@ -66,7 +66,7 @@ gcloud services enable `
 ```
 
 (`run` para el servicio; `cloudbuild` + `artifactregistry` porque `run deploy --source` buildea
-la imagen; `secretmanager` para el token de WhatsApp.)
+la imagen; `secretmanager` para los tokens de Meta y de Twilio.)
 
 ---
 
@@ -140,7 +140,7 @@ $tok = Read-Host "Pegá el token" -AsSecureString
 
 ## 6. Deploy a Cloud Run (desde el código, sin escribir Dockerfile a mano)
 
-Corré esto **desde la carpeta del bot** (`trabajo-practico-integrador/bot/`):
+Corré esto **desde la raíz del proyecto** (la carpeta con `server.py`, `Dockerfile` y `app/`):
 
 ```powershell
 gcloud --configuration=tpi-oe run deploy vera-bot --source . --region=us-central1 --service-account=vera-bot-run@PROJECT_ID.iam.gserviceaccount.com --set-env-vars="WHATSAPP_PHONE_NUMBER_ID=TU_PHONE_NUMBER_ID,WHATSAPP_VERIFY_TOKEN=vera-tpi-verify,GRAPH_API_VERSION=v21.0,TWILIO_ACCOUNT_SID=TU_ACCOUNT_SID,TWILIO_WHATSAPP_FROM=whatsapp:+14155238886,MAX_ATTEMPTS=3" --set-secrets="WHATSAPP_TOKEN=whatsapp-token:latest,TWILIO_AUTH_TOKEN=twilio-auth-token:latest" --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi --cpu=1 --timeout=60 --quiet

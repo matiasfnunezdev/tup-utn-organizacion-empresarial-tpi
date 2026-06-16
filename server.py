@@ -1,8 +1,9 @@
-"""Webhook FastAPI para Meta WhatsApp Cloud API.
+"""Webhook FastAPI con dos adaptadores de WhatsApp: Meta Cloud API y Twilio.
 
 Reusa EXACTAMENTE el mismo `engine` que el adaptador de consola: este archivo solo
-transporta mensajes (verificación del webhook, parseo del payload de Meta y envío
-de las respuestas). Toda la lógica de negocio vive en `app/engine.py`.
+transporta mensajes (verificación del webhook, parseo de los payloads de Meta `/webhook`
+y de Twilio `/twilio/webhook`, y envío de las respuestas). Ambos adaptadores comparten
+el mismo engine y store de sesiones; toda la lógica de negocio vive en `app/engine.py`.
 
 Local:   uvicorn server:app --reload --port 8080
 Cloud Run: el contenedor corre `uvicorn server:app --host 0.0.0.0 --port $PORT`.

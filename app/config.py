@@ -1,7 +1,7 @@
 """Configuración del bot, leída de variables de entorno (con defaults seguros).
 
-En local alcanza con los defaults. En Cloud Run, las credenciales de WhatsApp
-se inyectan como variables de entorno (o desde Secret Manager).
+En local alcanza con los defaults. En Cloud Run, las credenciales de WhatsApp (Meta)
+y de Twilio se inyectan como variables de entorno (o desde Secret Manager).
 """
 import os
 
