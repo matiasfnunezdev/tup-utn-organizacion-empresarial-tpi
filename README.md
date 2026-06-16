@@ -26,8 +26,10 @@ El mismo motor corre en dos canales; toda la lógica vive en `app/engine.py`.
 
 - **`console.py`** — simulador por consola. Ideal para desarrollo y para la **demo del coloquio**
   sin depender de WhatsApp online.
-- **`server.py`** — webhook FastAPI para **Meta WhatsApp Cloud API** (verificación + recepción +
-  envío vía `app/whatsapp.py`).
+- **`server.py`** — webhook FastAPI con dos adaptadores que comparten el mismo engine: **Meta
+  WhatsApp Cloud API** (`/webhook` + envío vía `app/whatsapp.py`) y **Twilio WhatsApp**
+  (`/twilio/webhook` + envío vía `app/twilio.py`). El adaptador de Twilio se sumó **sin tocar el
+  núcleo** (prueba del diseño desacoplado); la demo se hizo sobre el sandbox de Twilio.
 
 ## Compuertas de negocio (coherencia 1:1 con el BPMN)
 
@@ -76,10 +78,16 @@ uvicorn server:app --reload --port 8080
 
 ## Variables de entorno
 
-Ver [`.env.example`](./.env.example). Para WhatsApp: `WHATSAPP_TOKEN`,
-`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`.
+Ver [`.env.example`](./.env.example). **Meta**: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+`WHATSAPP_VERIFY_TOKEN`. **Twilio**: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`.
+En producción los tokens van en **Secret Manager**, no en el `.env`.
 
 ## Despliegue
 
-Webhook en **Cloud Run** (Meta exige HTTPS público). Pasos, IAM y service account en
-[`infra/`](./infra/) (próximamente en este repo).
+Webhook desplegado en **Google Cloud Run** (HTTPS público, requerido por WhatsApp). El token va en
+**Secret Manager** y el servicio corre con una **service account de mínimo privilegio**
+(`secretAccessor`). La demo se realizó sobre el **sandbox de WhatsApp de Twilio** (no requiere un
+Business de Meta).
+
+Infraestructura como código y guía paso a paso en [`infra/`](./infra/): `terraform/` (APIs, service
+accounts, IAM y el secreto), `DEPLOY-GCP.md` (procedimiento detallado) y `deploy.ps1`.
