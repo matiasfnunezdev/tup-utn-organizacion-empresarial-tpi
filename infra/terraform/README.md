@@ -17,11 +17,12 @@ terraform plan
 terraform apply
 ```
 
-Luego cargá el token en el secreto y deployá:
+Luego cargá los tokens en los secretos y deployá:
 
 ```powershell
-$tok = Read-Host "WHATSAPP_TOKEN" ; $tok | gcloud secrets versions add whatsapp-token --data-file=- --configuration=tpi-oe
-../deploy.ps1 -ProjectId "<project_id>" -PhoneNumberId "<phone_number_id>"
+$tok = Read-Host "WHATSAPP_TOKEN"    ; $tok | gcloud secrets versions add whatsapp-token    --data-file=- --configuration=tpi-oe
+$tw  = Read-Host "TWILIO_AUTH_TOKEN" ; $tw  | gcloud secrets versions add twilio-auth-token --data-file=- --configuration=tpi-oe
+../deploy.ps1 -ProjectId "<project_id>" -AccountSid "<twilio_account_sid>"
 ```
 
 ## .gitignore (Terraform)

@@ -58,9 +58,17 @@ resource "google_project_iam_member" "runtime_secret_accessor" {
   member  = "serviceAccount:${google_service_account.runtime.email}"
 }
 
-# --- Secreto del token de WhatsApp (la VERSIÓN/valor se carga con gcloud) ------
+# --- Secretos de los tokens (la VERSIÓN/valor se carga con gcloud) -------------
 resource "google_secret_manager_secret" "whatsapp_token" {
   secret_id = "whatsapp-token"
+  replication {
+    auto {}
+  }
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "twilio_auth_token" {
+  secret_id = "twilio-auth-token"
   replication {
     auto {}
   }

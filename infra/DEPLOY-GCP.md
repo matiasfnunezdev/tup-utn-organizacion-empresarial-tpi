@@ -1,8 +1,13 @@
 # Despliegue en GCP (Cloud Run) — Bot Vera
 
-Webhook del bot desplegado en **Cloud Run** (Meta exige un endpoint **HTTPS público**).
-Esta guía replica el patrón de aislamiento de proyectos: **config nombrada propia, nunca la
-`default`**, y **service accounts dedicadas**.
+Webhook del bot desplegado en **Cloud Run** (el webhook de WhatsApp exige un endpoint
+**HTTPS público**). Esta guía replica el patrón de aislamiento de proyectos: **config nombrada
+propia, nunca la `default`**, y **service accounts dedicadas**.
+
+> **Proveedor de WhatsApp.** La demo se desplegó sobre el **sandbox de WhatsApp de Twilio** (no
+> requiere un Business de Meta). El bot incluye **los dos adaptadores** (Meta Cloud API y Twilio) y
+> el servicio queda con **ambos configurados** (`whatsapp_configured` y `twilio_configured` en el
+> health). El **paso 8** cubre Twilio (lo usado) y Meta (alternativa).
 
 > ⚠️ **Regla de oro (igual que en otros proyectos):** la configuración `default` de `gcloud`
 > pertenece a OTRA cuenta/organización. **Nunca** corras `gcloud config configurations activate`
@@ -21,7 +26,7 @@ Esta guía replica el patrón de aislamiento de proyectos: **config nombrada pro
 | Servicio Cloud Run | `vera-bot` | |
 | SA de deploy | `deployer@PROJECT_ID.iam.gserviceaccount.com` | despliega (build + run) |
 | SA de runtime | `vera-bot-run@PROJECT_ID.iam.gserviceaccount.com` | identidad del servicio; lee el secreto |
-| Secreto | `whatsapp-token` | token de WhatsApp en Secret Manager |
+| Secretos | `whatsapp-token`, `twilio-auth-token` | tokens de Meta y de Twilio en Secret Manager |
 
 Hay un script que automatiza los pasos 2–4: [`setup-gcp.ps1`](./setup-gcp.ps1). Esta guía explica
 qué hace cada comando para que lo entiendas (y para el coloquio).
@@ -114,13 +119,18 @@ gcloud auth activate-service-account --key-file=.gcp/deployer-key.json --configu
 
 ---
 
-## 5. Secreto del token de WhatsApp
+## 5. Secretos de los tokens (Secret Manager)
+
+Dos secretos: el token de **Meta** y el **Auth Token de Twilio**. Cargá el de tu proveedor (o
+ambos, como en la demo).
 
 ```powershell
-# Crear el secreto y cargar la primera versión (pegás el token cuando lo pida):
-gcloud secrets create whatsapp-token --replication-policy=automatic --configuration=tpi-oe
-# En PowerShell, cargar el valor sin dejarlo en el historial:
-$tok = Read-Host "Pegá el WHATSAPP_TOKEN" -AsSecureString
+# Crear los secretos:
+gcloud secrets create whatsapp-token   --replication-policy=automatic --configuration=tpi-oe
+gcloud secrets create twilio-auth-token --replication-policy=automatic --configuration=tpi-oe
+
+# Cargar un valor sin dejarlo en el historial (ejemplo para whatsapp-token; ídem twilio-auth-token):
+$tok = Read-Host "Pegá el token" -AsSecureString
 [System.Runtime.InteropServices.Marshal]::PtrToStringAuto(
   [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($tok)) |
   gcloud secrets versions add whatsapp-token --data-file=- --configuration=tpi-oe
@@ -133,13 +143,15 @@ $tok = Read-Host "Pegá el WHATSAPP_TOKEN" -AsSecureString
 Corré esto **desde la carpeta del bot** (`trabajo-practico-integrador/bot/`):
 
 ```powershell
-gcloud --configuration=tpi-oe run deploy vera-bot --source . --region=us-central1 --service-account=vera-bot-run@PROJECT_ID.iam.gserviceaccount.com --set-env-vars="WHATSAPP_PHONE_NUMBER_ID=TU_PHONE_NUMBER_ID,WHATSAPP_VERIFY_TOKEN=vera-tpi-verify,GRAPH_API_VERSION=v21.0,MAX_ATTEMPTS=3" --set-secrets="WHATSAPP_TOKEN=whatsapp-token:latest" --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi --cpu=1 --timeout=60 --quiet
+gcloud --configuration=tpi-oe run deploy vera-bot --source . --region=us-central1 --service-account=vera-bot-run@PROJECT_ID.iam.gserviceaccount.com --set-env-vars="WHATSAPP_PHONE_NUMBER_ID=TU_PHONE_NUMBER_ID,WHATSAPP_VERIFY_TOKEN=vera-tpi-verify,GRAPH_API_VERSION=v21.0,TWILIO_ACCOUNT_SID=TU_ACCOUNT_SID,TWILIO_WHATSAPP_FROM=whatsapp:+14155238886,MAX_ATTEMPTS=3" --set-secrets="WHATSAPP_TOKEN=whatsapp-token:latest,TWILIO_AUTH_TOKEN=twilio-auth-token:latest" --allow-unauthenticated --min-instances=0 --max-instances=1 --memory=512Mi --cpu=1 --timeout=60 --quiet
 ```
 
 - ⚠️ **PowerShell:** las comillas en `--set-env-vars="..."` son **obligatorias**. Sin ellas,
   PowerShell parte por las comas y gcloud guarda todo como UNA sola variable. Y todo en **una
   línea** (sin backticks) para `--set-env-vars`/`--set-secrets`.
-- `--allow-unauthenticated`: el webhook es público (lo llama Meta).
+- Setea las vars de **ambos** proveedores (Meta + Twilio); el bot usa el adaptador del canal por el
+  que llega cada mensaje. Si solo usás uno, podés omitir las del otro.
+- `--allow-unauthenticated`: el webhook es público (lo llama el proveedor: Twilio o Meta).
 - `--max-instances=1`: las sesiones conversacionales viven en memoria del proceso (igual criterio
   que el server MCP). `--min-instances=0`: escala a cero → gratis en reposo.
 
@@ -151,20 +163,35 @@ gcloud --configuration=tpi-oe run deploy vera-bot --source . --region=us-central
 gcloud --configuration=tpi-oe run services describe vera-bot --region=us-central1 --format="value(status.url)"
 # Health check:
 curl https://vera-bot-XXXX.a.run.app/
-# -> {"service":"vera-bot","status":"ok","whatsapp_configured":true}
+# -> {"service":"vera-bot","status":"ok","whatsapp_configured":true,"twilio_configured":true}
 ```
 
 ---
 
-## 8. Conectar el webhook en el panel de Meta
+## 8. Conectar el webhook
+
+### 8.a Twilio — WhatsApp Sandbox (lo usado en la demo)
+
+No requiere un Business de Meta; ideal para la defensa.
+
+1. **console.twilio.com** → *Messaging → Try it out → Send a WhatsApp message*. Anotá el número del
+   **sandbox** (por defecto `+1 415 523 8886`) y el **código de unión** (`join <palabra-palabra>`).
+2. Copiá el **Account SID** (va en `TWILIO_ACCOUNT_SID`) y el **Auth Token** (va al secreto
+   `twilio-auth-token`).
+3. En *Sandbox settings* → **When a message comes in** = `https://vera-bot-XXXX.a.run.app/twilio/webhook`
+   (método **POST**).
+4. Desde tu teléfono, enviá `join <código>` al número del sandbox para habilitar tu número.
+5. Escribile al sandbox → el bot responde. *(El sandbox caduca a las ~72 h de inactividad; reenviá el
+   `join` si hiciera falta.)*
+
+### 8.b Meta — WhatsApp Cloud API (alternativa, requiere Business)
 
 1. **developers.facebook.com** → creá una **App** tipo *Business* → agregá el producto **WhatsApp**.
 2. En *WhatsApp → API Setup*: copiá el **Phone number ID** (va en `WHATSAPP_PHONE_NUMBER_ID`) y el
-   **token temporal** (o generá uno permanente con un *System User*). Agregá **tu número** como
-   *recipient* de prueba.
+   **token** (al secreto `whatsapp-token`). Agregá **tu número** como *recipient* de prueba.
 3. En *Configuration → Webhook*: **Callback URL** = `https://vera-bot-XXXX.a.run.app/webhook`,
-   **Verify token** = `vera-tpi-verify` (el mismo de `WHATSAPP_VERIFY_TOKEN`). Meta hace un GET
-   de verificación → el server responde el `hub.challenge`.
+   **Verify token** = `vera-tpi-verify` (el mismo de `WHATSAPP_VERIFY_TOKEN`). Meta hace un GET de
+   verificación → el server responde el `hub.challenge`.
 4. **Subscribe** al campo **messages**.
 5. Mandale un WhatsApp al número de prueba desde tu teléfono → el bot responde.
 

@@ -57,10 +57,11 @@ foreach ($role in $deployerRoles) {
 }
 gc projects add-iam-policy-binding $ProjectId --member="serviceAccount:$runtime" --role="roles/secretmanager.secretAccessor" --quiet | Out-Null
 
-Write-Host "==> 6) Secreto whatsapp-token (creá la versión con el token después)" -ForegroundColor Cyan
-gc secrets create whatsapp-token --replication-policy=automatic 2>$null
-Write-Host "   Cargá el token con:" -ForegroundColor Yellow
-Write-Host '   $tok = Read-Host "WHATSAPP_TOKEN" ; $tok | gcloud secrets versions add whatsapp-token --data-file=- --configuration=tpi-oe'
+Write-Host "==> 6) Secretos whatsapp-token + twilio-auth-token (creá las versiones con los tokens después)" -ForegroundColor Cyan
+gc secrets create whatsapp-token   --replication-policy=automatic 2>$null
+gc secrets create twilio-auth-token --replication-policy=automatic 2>$null
+Write-Host "   Cargá cada token con (ejemplo whatsapp-token; idem twilio-auth-token):" -ForegroundColor Yellow
+Write-Host '   $tok = Read-Host "token" ; $tok | gcloud secrets versions add whatsapp-token --data-file=- --configuration=tpi-oe'
 
 Write-Host "`n==> LISTO. Próximo paso: deploy (ver deploy.ps1 o el paso 6 de DEPLOY-GCP.md)" -ForegroundColor Green
 Write-Host "   deployer SA: $deployer"
