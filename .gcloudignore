@@ -1,0 +1,13 @@
+# Qué NO subir al build de Cloud Run (gcloud run deploy --source).
+.git/
+.gitignore
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.gcp/
+*-key.json
+tests/
+infra/
+*.md

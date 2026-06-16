@@ -1,0 +1,4 @@
+# El núcleo del bot (engine + consola + persistencia) usa solo la librería estándar.
+# Estas dependencias son para el adaptador webhook de WhatsApp (Meta Cloud API).
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.27,<1.0
