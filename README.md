@@ -5,9 +5,9 @@ vendedor reporta que su grabación "no se procesó", el bot la **diagnostica** c
 base, aplica **reglas de negocio en compuertas** y, en el camino feliz, **reencola** la
 grabación al pipeline correspondiente dejando trazabilidad (ticket + solicitud de reproceso).
 
-Trabajo Práctico Integrador de **Organización Empresarial** (Tecnicatura UTN). El dominio
-(*Vera AI*, plataforma de análisis de conversaciones de venta) y los datos son **ficticios
-y 100 % anonimizados**.
+Trabajo Práctico Integrador de **Organización Empresarial** (Tecnicatura UTN). El proceso se
+modela sobre *Vera AI* (plataforma de análisis de conversaciones de venta); los **datos de la
+muestra son 100 % sintéticos** (generados con Faker, sin ninguna PII real).
 
 ## Arquitectura — núcleo + adaptadores
 
